@@ -23,6 +23,12 @@ Corrections du 29/10/2026, trouvées par scripts/verify (contrôle face aux fich
   d'un seul (−18 % sur le prix médian de Boën-sur-Lignon une fois corrigé) ;
 - **table construite à côté** (`dvf_transactions_new`) puis échangée en fin d'import : le site
   garde ses prix pendant les heures que dure l'import.
+
+Source changée le 12/12/2026 : le millésime d'octobre 2026 (jusqu'au 30/06/2026) n'est publié
+qu'en fichiers **nationaux, un par année** (`full-2025.csv.gz`, `full-2026-s1.csv.gz`…) ; le dossier
+par département `files.data.gouv.fr/geo-dvf/latest` était resté au millésime d'avril. On liste
+donc les ressources du jeu par l'API data.gouv, on les garde dans `scripts/data/dvf/` (un import
+interrompu ne retélécharge rien), puis on les répartit par département.
 """
 
 import os
@@ -39,8 +45,17 @@ from datetime import datetime, timedelta
 
 load_dotenv()
 
-# Base URL for DVF geolocalised CSV files (by department)
-DVF_BASE_URL = "https://files.data.gouv.fr/geo-dvf/latest/csv"
+# Jeu DVF géolocalisé : ses ressources (un fichier national par année) sont lues par l'API.
+DVF_DATASET_API = "https://www.data.gouv.fr/api/1/datasets/demandes-de-valeurs-foncieres-geolocalisees/"
+# Fichiers par année ou semestre ; exclut le fichier unique `dvf.csv.gz`, qui les répète.
+DVF_YEAR_FILE = r"/full-(\d{4})(?:-s[12])?\.csv\.gz$"
+DVF_CACHE_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "dvf")
+# Colonnes utiles : les fichiers en ont 40, on n'en garde en mémoire que ce que l'import lit.
+DVF_COLUMNS = ["id_mutation", "date_mutation", "nature_mutation", "valeur_fonciere", "code_commune",
+               "code_departement", "id_parcelle", "numero_volume", "lot1_numero", "lot2_numero",
+               "lot3_numero", "type_local", "surface_reelle_bati", "nombre_pieces_principales",
+               "longitude", "latitude"]
+CHUNK_SIZE = 500_000
 
 # Base URL for cadastre Etalab GeoJSON parcels (by department)
 CADASTRE_BASE_URL = "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/departements"
@@ -107,30 +122,53 @@ def setup_database(conn):
     print("Tables created.")
 
 
-def available_years() -> list[str]:
-    """Les millésimes publiés (un dossier par année sous DVF_BASE_URL)."""
+def year_files() -> list[tuple[str, str]]:
+    """Les fichiers annuels publiés, (nom, url), du plus ancien au plus récent."""
     import re
 
-    r = requests.get(f"{DVF_BASE_URL}/", timeout=60)
+    r = requests.get(DVF_DATASET_API, timeout=60)
     r.raise_for_status()
-    return sorted(set(re.findall(r">(\d{4})/<", r.text)))
+    files = []
+    for res in r.json().get("resources", []):
+        url = res.get("url") or ""
+        if re.search(DVF_YEAR_FILE, url):
+            files.append((url.rsplit("/", 1)[-1], url))
+    return sorted(files)
 
 
-def download_department_dvf(dept, years):
-    """Toutes les années publiées d'un département, en un seul DataFrame. None si aucune."""
-    frames = []
-    for year in years:
-        for suffix, unzip in ((".csv.gz", True), (".csv", False)):
-            url = f"{DVF_BASE_URL}/{year}/departements/{dept}{suffix}"
-            try:
-                response = requests.get(url, timeout=120)
-            except Exception:
-                continue
-            if response.status_code == 200:
-                content = gzip.decompress(response.content) if unzip else response.content
-                frames.append(pd.read_csv(io.BytesIO(content), dtype=str, low_memory=False))
-                break
-    return pd.concat(frames, ignore_index=True) if frames else None
+def cached_download(name: str, url: str) -> str:
+    """Télécharge en flux vers le cache, sauf si le fichier y est déjà complet."""
+    os.makedirs(DVF_CACHE_DIR, exist_ok=True)
+    path = os.path.join(DVF_CACHE_DIR, name)
+    with requests.get(url, stream=True, timeout=300) as r:
+        r.raise_for_status()
+        size = int(r.headers.get("content-length") or 0)
+        if os.path.exists(path) and size and os.path.getsize(path) == size:
+            print(f"  {name} : déjà en cache")
+            return path
+        print(f"  {name} : téléchargement ({size / 1e6:.0f} Mo)")
+        tmp = path + ".part"
+        with open(tmp, "wb") as f:
+            for block in r.iter_content(chunk_size=1 << 20):
+                f.write(block)
+        os.replace(tmp, path)
+    return path
+
+
+def load_dvf_by_department(files) -> dict[str, pd.DataFrame]:
+    """Toutes les années, réparties par département. Les filtres Vente et Appartement|Maison,
+    qui ne dépendent que de la ligne, sont appliqués dès la lecture pour tenir en mémoire ;
+    `process_department_dvf` les rejoue sans effet."""
+    parts: dict[str, list[pd.DataFrame]] = {}
+    for name, url in files:
+        path = cached_download(name, url)
+        for chunk in pd.read_csv(path, dtype=str, usecols=lambda c: c in DVF_COLUMNS,
+                                 chunksize=CHUNK_SIZE, low_memory=False):
+            chunk = chunk[chunk["nature_mutation"].str.contains("Vente", case=False, na=False)]
+            chunk = chunk[chunk["type_local"].str.contains("Appartement|Maison", case=False, na=False)]
+            for dept, df in chunk.groupby("code_departement"):
+                parts.setdefault(str(dept), []).append(df)
+    return {dept: pd.concat(frames, ignore_index=True) for dept, frames in parts.items()}
 
 
 def process_department_dvf(conn, dept, df):
@@ -394,11 +432,12 @@ def main():
         # Phase 1: Import DVF transactions
         print("=== Phase 1: Import DVF transactions ===")
         total_dvf = 0
-        years = available_years()
-        print(f"Millésimes publiés : {', '.join(years)}")
+        files = year_files()
+        print(f"Fichiers publiés : {', '.join(name for name, _ in files)}")
+        by_dept = load_dvf_by_department(files)
         for dept in DEPARTMENTS:
             print(f"Processing DVF for department {dept}...")
-            df = download_department_dvf(dept, years)
+            df = by_dept.get(dept)
             if df is None:
                 print(f"  Warning: could not download DVF data for department {dept}")
                 continue

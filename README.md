@@ -420,7 +420,7 @@ pnpm dev
 ## Sources de données — notes et accès
 
 ### DVF (prix immobiliers)
-- **Source** : DVF géolocalisé depuis [data.gouv.fr](https://files.data.gouv.fr/geo-dvf/latest/csv/)
+- **Source** : DVF géolocalisé depuis [data.gouv.fr](https://www.data.gouv.fr/fr/datasets/demandes-de-valeurs-foncieres-geolocalisees/) — fichiers nationaux par année, listés par l'API du jeu et gardés dans `scripts/data/dvf/` (le dossier par département `geo-dvf/latest` n'avait pas reçu le millésime d'octobre 2026)
 - Données importées dans PostgreSQL/PostGIS via le script `scripts/import_dvf.py`
 - Import de toute la France, ventes d'appartements et maisons, **toutes les années publiées** (l'État ne publie que les cinq dernières : 2021-2025 au 29/10/2026)
 - **Une ligne par vente** : sa surface est la somme de ses logements, chacun compté une fois (le fichier répète un logement sur plusieurs lignes quand le terrain a plusieurs natures de culture) ; colonne `nb_logements`
@@ -429,7 +429,7 @@ pnpm dev
 - Les ventes sont regroupées par parcelle (le plus souvent un immeuble) : un contour par parcelle sur la carte, coloré par la médiane de ses ventes, et une bulle qui les liste toutes ; le détail de la card les donne immeuble par immeuble
 - Licence : Licence Ouverte Etalab 2.0
 - **Import du 2026-05-02 incomplet** : une seule année (2024), et le prix d'une vente de plusieurs logements divisé par la surface d'un seul. Corrigé dans le script le 29/10/2026 : à relancer
-- Mise à jour : semestrielle (avril et octobre) — relancer `python scripts/import_dvf.py` pour récupérer le nouveau millésime data.gouv.fr
+- Mise à jour : semestrielle (avril et octobre) — relancer `python scripts/import_dvf.py` pour récupérer le nouveau millésime data.gouv.fr ; vider `scripts/data/dvf/` d'abord si un fichier a été republié sous le même nom
 
 ### BDNB — fiche des immeubles vendus
 - **Source** : Base de données nationale des bâtiments (CSTB), version open, millésime 2026-02.b, [archives par département](https://bdnb.io/download/) — Licence Ouverte 2.0
