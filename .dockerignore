@@ -14,3 +14,10 @@
 scripts/venv
 scripts/data
 scripts/*.osm.pbf
+# Dumps de base (exportDb.sh) : un dump en cours d'écriture coupait l'envoi du contexte
+# (« archive/tar: missed writing … bytes »), et le build échouait.
+*.dump
+# Dossiers de build et de dev parallèles (NEXT_DIST_DIR), que **/.next ne couvre pas.
+**/.next-*
+scripts/verify/out
+google-console
