@@ -4,6 +4,7 @@ import type { GeoJsonGeometryDto } from "@/server-shared/types/location-analysis
 import type {
   SchoolSector,
   SchoolSectorNiveau,
+  SectorSchool,
 } from "../domain/school-sector.types";
 import type { SchoolSectorProvider } from "./school-sector.provider";
 
@@ -13,11 +14,13 @@ interface SchoolSectorRow {
   code_uai: string | null;
   nom_etablissement: string;
   adresse: string | null;
+  etablissements: SectorSchool[] | null;
+  annee_scolaire: string | null;
   geometry: GeoJsonGeometryDto;
 }
 
 export class PostgisSchoolSectorProvider implements SchoolSectorProvider {
-  async getCollegeSectorForPoint(lat: number, lon: number): Promise<SchoolSector | null> {
+  async getSectorsForPoint(lat: number, lon: number): Promise<SchoolSector[]> {
     try {
       const rows = await query<SchoolSectorRow>(
         `SELECT niveau,
@@ -25,16 +28,15 @@ export class PostgisSchoolSectorProvider implements SchoolSectorProvider {
                 code_uai,
                 nom_etablissement,
                 adresse,
+                etablissements,
+                annee_scolaire,
                 ST_AsGeoJSON(geometry)::json AS geometry
          FROM school_sector
-         WHERE niveau = 'college'
-           AND ST_Contains(geometry, ST_SetSRID(ST_MakePoint($1, $2), 4326))
-         LIMIT 1`,
+         WHERE ST_Contains(geometry, ST_SetSRID(ST_MakePoint($1, $2), 4326))
+         ORDER BY niveau, nom_etablissement`,
         [lon, lat],
       );
-      const row = rows[0];
-      if (!row) return null;
-      return {
+      return rows.map((row) => ({
         niveau: row.niveau,
         territoire: row.territoire,
         codeUai: row.code_uai,
@@ -45,10 +47,19 @@ export class PostgisSchoolSectorProvider implements SchoolSectorProvider {
         nomEtablissement: toDisplayName(row.nom_etablissement),
         adresse: row.adresse,
         geometry: row.geometry,
-      };
+        ...(row.etablissements
+          ? {
+              etablissements: row.etablissements.map((e) => ({
+                ...e,
+                nom: e.nom ? toDisplayName(e.nom) : null,
+              })),
+            }
+          : {}),
+        anneeScolaire: row.annee_scolaire,
+      }));
     } catch (error) {
       console.warn(`school_sector lookup error for (${lat}, ${lon}):`, error);
-      return null;
+      return [];
     }
   }
 }

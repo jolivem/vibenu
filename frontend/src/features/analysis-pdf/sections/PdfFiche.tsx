@@ -19,7 +19,9 @@ import type {
   RiskAnalysisDto,
   NearbySchoolDto,
   NearbySchoolsDto,
+  PrimarySchoolSectorsDto,
 } from "@/types/location-analysis";
+import { PRIMARY_LEVELS } from "@/components/analysis/primarySchoolSectorsModel";
 import { airTrend, referenceRatio } from "@/components/analysis/airQualityModel";
 import { rentOf } from "@/components/analysis/rentsModel";
 import { DPE_CLASSES, poorShare } from "@/components/analysis/energyModel";
@@ -342,7 +344,14 @@ const PDF_SCHOOLS_PER_LEVEL = 3;
  * Le collège de secteur (Paris) passe en tête, même s'il n'est pas parmi les plus proches :
  * c'est le seul de la liste qui concerne vraiment l'adresse.
  */
-export function PdfEnseignementFiche({ schools }: { schools: NearbySchoolsDto }) {
+export function PdfEnseignementFiche({
+  schools,
+  primary,
+}: {
+  schools: NearbySchoolsDto | null;
+  /** Écoles de secteur (Paris), avant les collèges : l'ordre de la scolarité. */
+  primary: PrimarySchoolSectorsDto | null;
+}) {
   const { schools: m, sections } = usePdfMessages();
   const SECTION_TITLES = sectionTitles(sections, FEATURES.showAirQuality);
   // Autour d'une adresse, les plus proches ; dans une commune, le début de la liste (par nom),
@@ -353,11 +362,24 @@ export function PdfEnseignementFiche({ schools }: { schools: NearbySchoolsDto })
     return [...sector, ...others].slice(0, PDF_SCHOOLS_PER_LEVEL);
   };
   const levels = (["college", "lycee"] as const)
-    .map((level) => ({ level, list: pick(level === "college" ? schools.colleges : schools.lycees) }))
+    .map((level) => ({ level, list: schools ? pick(level === "college" ? schools.colleges : schools.lycees) : [] }))
     .filter(({ list }) => list.length > 0);
 
   return (
     <Block title={SECTION_TITLES.enseignement}>
+      {primary && (
+        <View wrap={false}>
+          <Sub>{m.primary.title}</Sub>
+          {PRIMARY_LEVELS.map((level) => {
+            const list = primary[level]?.etablissements ?? [];
+            return list.length > 0 ? (
+              <Fact key={level} label={m.primary.levels[level]}>
+                {m.primary.pdfLine(list.map((s) => `${m.primary.schoolName(s.type, s.nom)}, ${s.adresse}`))}
+              </Fact>
+            ) : null;
+          })}
+        </View>
+      )}
       {levels.map(({ level, list }) => (
         <View key={level} wrap={false}>
           <Sub>{m.titles[level]}</Sub>
@@ -367,7 +389,7 @@ export function PdfEnseignementFiche({ schools }: { schools: NearbySchoolsDto })
               <Fact key={s.uai} label={s.estSecteur ? m.sectorBadge : undefined}>
                 {m.pdfLine(
                   s.nom,
-                  schools.scope === "rayon"
+                  schools?.scope === "rayon"
                     ? m.distance(s.distance)
                     : s.horsCommune
                       ? m.outside(s.nomCommune, s.distance)

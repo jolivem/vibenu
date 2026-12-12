@@ -5,11 +5,17 @@ export type SchoolsQuery = (
   | { scope: "commune"; lat: number; lon: number; codeCommune: string }
 ) & {
   /**
-   * Nom du collège de secteur de l'adresse (Paris), tel que l'écrit la carte scolaire
-   * (« MADAME DE STAEL ») : celle-ci ne donne pas d'UAI, le rapprochement se fait par nom.
+   * Collèges de secteur de l'adresse (deux quand des secteurs se superposent, à Lyon).
+   * Par UAI quand la carte scolaire le donne (Lyon) ; sinon par le nom qu'elle écrit
+   * (Paris, « MADAME DE STAEL »).
    */
-  sectorCollege?: string | null;
+  sectorColleges?: SectorCollegeRef[];
 };
+
+export interface SectorCollegeRef {
+  uai: string | null;
+  nom: string;
+}
 
 export interface SchoolsProvider {
   /** `null` si la base ne répond pas. Ne lève jamais. */

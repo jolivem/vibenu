@@ -179,6 +179,16 @@ export function computeBbox(geometry: GeoJsonGeometryDto): LngLatBounds | null {
   ];
 }
 
+/** Un lieu nommé (`places`). */
+export interface MapPlace {
+  lat: number;
+  lon: number;
+  label: string;
+}
+
+/** Les écoles d'un secteur : ni le vert de l'adresse, ni les couleurs des collèges et lycées. */
+const PLACE_MARKER_COLOR = "#7c3aed";
+
 /** Un établissement sur la carte « Collèges et lycées ». */
 export interface SchoolPoint {
   uai: string;
@@ -243,6 +253,12 @@ interface MapProps {
   irisGeojson?: string | null;
   communeContour?: GeoJsonGeometryDto | null;
   schoolSector?: GeoJsonGeometryDto | null;
+  /**
+   * Lieux nommés posés en marqueurs, avec leur nom au clic : les écoles d'un secteur du
+   * premier degré. Marqueurs DOM comme les transports — cette carte ne va pas dans le PDF.
+   * Référence stable attendue (la carte se reconstruit quand elle change).
+   */
+  places?: MapPlace[];
   risks?: RiskAnalysisDto;
   /**
    * Zonages PPR d'inondation, en surcouche de la carte des risques.
@@ -306,7 +322,7 @@ interface MapProps {
   zoom?: number;
 }
 
-export function Map({ lat, lon, label, transports = NO_TRANSPORTS, cadastreParcel, dvfTransactions, dvfBuildings, irisGeojson, communeContour, schoolSector, risks, floodZones, rentAreas, schools, onReady, height = "400px", showLayerToggle = true, showRiskToggles = true, showBaseLayers = false, layerToggleHint, basemap = LOCATOR_BASEMAP, initialLayers, zoom }: MapProps) {
+export function Map({ lat, lon, label, transports = NO_TRANSPORTS, cadastreParcel, dvfTransactions, dvfBuildings, irisGeojson, communeContour, schoolSector, places, risks, floodZones, rentAreas, schools, onReady, height = "400px", showLayerToggle = true, showRiskToggles = true, showBaseLayers = false, layerToggleHint, basemap = LOCATOR_BASEMAP, initialLayers, zoom }: MapProps) {
   const { map: m } = useI18n();
   // Les infobulles sont construites dans des gestionnaires posés une fois à la création
   // de la carte : ils lisent les messages par cette ref, sans dépendre du rendu.
@@ -944,12 +960,35 @@ export function Map({ lat, lon, label, transports = NO_TRANSPORTS, cadastreParce
       // Le secteur est le sujet de sa carte, pas une surcouche : il doit tenir dans le cadre.
       // Le zoom 14 par défaut couvre ~3 km, ce qui suffit en ville mais coupe un secteur rural.
       // Sur la carte des établissements, c'est `fitSchools` qui cadre (plus bas).
+      // Les lieux nommés (écoles d'un secteur) entrent dans le cadre : un secteur d'école
+      // partagé n'est parfois qu'un pâté de maisons, loin des écoles qu'il dessert.
       if (schoolSector && !schools?.length) {
-        const bbox = computeBbox(schoolSector);
-        if (bbox) {
-          map.current.fitBounds(bbox, { padding: 24, duration: 0 });
+        const sectorBox = computeBbox(schoolSector);
+        if (sectorBox) {
+          const bbox: [[number, number], [number, number]] = [[...sectorBox[0]], [...sectorBox[1]]];
+          for (const place of places ?? []) {
+            bbox[0] = [Math.min(bbox[0][0], place.lon), Math.min(bbox[0][1], place.lat)];
+            bbox[1] = [Math.max(bbox[1][0], place.lon), Math.max(bbox[1][1], place.lat)];
+          }
+          const m = map.current;
+          m.fitBounds(bbox, { padding: 40, duration: 0 });
+          // Monté en différé (LazyMap), le conteneur n'a pas toujours sa largeur définitive
+          // à la construction : redimensionner et recadrer une fois la carte chargée.
+          m.once("load", () => {
+            m.resize();
+            m.fitBounds(bbox, { padding: 40, duration: 0 });
+          });
         }
       }
+    }
+
+    if (!communeContour) {
+      places?.forEach((place) => {
+        new maplibregl.Marker({ color: PLACE_MARKER_COLOR, scale: 0.8 })
+          .setLngLat([place.lon, place.lat])
+          .setPopup(new maplibregl.Popup().setText(place.label))
+          .addTo(map.current!);
+      });
     }
 
     // Pas de markers transport en mode commune
@@ -1107,7 +1146,7 @@ export function Map({ lat, lon, label, transports = NO_TRANSPORTS, cadastreParce
         map.current = null;
       }
     };
-  }, [baseStyle, lat, lon, label, transports, cadastreParcel, dvfTransactions, irisGeojson, communeContour, schoolSector, floodZones, rentAreas, schools, zoom]);
+  }, [baseStyle, lat, lon, label, transports, cadastreParcel, dvfTransactions, irisGeojson, communeContour, schoolSector, places, floodZones, rentAreas, schools, zoom]);
 
   // Répercute les clics sur les cases. Le cas « la carte n'existe pas encore » est traité par
   // l'effet d'init lui-même, pas ici : cet effet ne se relancerait pas, ses dépendances ne

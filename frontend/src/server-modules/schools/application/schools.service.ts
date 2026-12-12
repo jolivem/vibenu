@@ -1,3 +1,4 @@
+import type { SectorCollegeRef } from "../infrastructure/schools.provider";
 import type { NearbySchools } from "../domain/schools.types";
 
 export interface SchoolsService {
@@ -8,6 +9,6 @@ export interface SchoolsService {
   getNearbySchools(
     lat: number,
     lon: number,
-    options?: { codeCommune?: string; sectorCollege?: string | null },
+    options?: { codeCommune?: string; sectorColleges?: SectorCollegeRef[] },
   ): Promise<NearbySchools | null>;
 }

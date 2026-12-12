@@ -13,6 +13,27 @@ export const schools: SchoolsMessages = {
       "The coloured area is the catchment of the collège circled in black: every address inside it is assigned to that school.",
   },
   titles: { college: "Collèges (ages 11-15)", lycee: "Lycées (ages 15-18)" },
+  primary: {
+    title: "Catchment primary schools",
+    lead: "The state schools this address is assigned to, according to the City of Paris catchment map.",
+    levels: { maternelle: "Nursery (ages 3-6)", elementaire: "Primary (ages 6-11)" },
+    schoolName: (type: "maternelle" | "elementaire" | "polyvalente", nom: string | null) =>
+      ({
+        maternelle: "Nursery school",
+        elementaire: "Primary school",
+        polyvalente: "Nursery and primary school",
+      })[type] + (nom ? ` ${nom}` : ""),
+    shared: (count: number) =>
+      `Catchment shared by ${count} schools: the arrondissement town hall assigns the child to one of them.`,
+    missing: (level: "maternelle" | "elementaire") =>
+      `No known ${level === "maternelle" ? "nursery" : "primary"} catchment at this address.`,
+    mapChoice: "Catchment shown",
+    mapHint: "The coloured area is the catchment: every address inside it is assigned to the schools marked on the map.",
+    note: (annee: string | null) =>
+      `City of Paris catchment map${annee ? `, ${annee} school year` : ""}; school addresses: French Ministry of Education directory. ` +
+      "Enrolment is done at the arrondissement town hall, which may grant an exemption.",
+    pdfLine: (names: string[]) => names.join(" or "),
+  },
   lead: (level, count, rayon) => {
     const noun = level === "college" ? (count === 1 ? "collège" : "collèges") : count === 1 ? "lycée" : "lycées";
     return `${count} ${noun} within ${distance(rayon)} or among the nearest.`;

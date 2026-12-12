@@ -2,9 +2,8 @@ import type { SchoolSector } from "../domain/school-sector.types";
 
 export interface SchoolSectorProvider {
   /**
-   * Renvoie le secteur collège attribué pour un point (lat, lon),
-   * ou `null` si aucun secteur ne couvre cette position
-   * (point hors Paris ou hors zone sectorisée).
+   * Tous les secteurs (collège, maternelle, élémentaire) qui couvrent un point (lat, lon) ;
+   * vide hors des territoires sectorisés importés (Paris, Métropole de Lyon).
    */
-  getCollegeSectorForPoint(lat: number, lon: number): Promise<SchoolSector | null>;
+  getSectorsForPoint(lat: number, lon: number): Promise<SchoolSector[]>;
 }

@@ -1,6 +1,6 @@
-import type { SchoolSector } from "../domain/school-sector.types";
+import type { SchoolSectors } from "../domain/school-sector.types";
 
 export interface SchoolSectorService {
-  /** Secteur collège attribué pour un point, `null` si non sectorisé. */
-  getCollegeSector(lat: number, lon: number): Promise<SchoolSector | null>;
+  /** Secteurs attribués à un point, par niveau ; listes vides et `null` si non sectorisé. */
+  getSectors(lat: number, lon: number): Promise<SchoolSectors>;
 }

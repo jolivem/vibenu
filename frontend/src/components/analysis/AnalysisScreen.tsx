@@ -4,11 +4,12 @@ import Link from "next/link";
 import { useCallback, useMemo, useRef, type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
 import type { Map as MapLibreMap } from "maplibre-gl";
-import type { RentAnalysisDto, SchoolSectorDto } from "@/types/location-analysis";
+import type { PrimarySchoolSectorsDto, RentAnalysisDto, SchoolSectorDto } from "@/types/location-analysis";
+import type { SchoolsMessages } from "@/i18n/messages/fr/analysis/schools";
 import type { RentsMessages } from "@/i18n/messages/fr/analysis/rents";
 import { useLocationAnalysis } from "@/features/location-analysis/useLocationAnalysis";
 import { useCardInsights } from "@/features/location-analysis/useCardInsights";
-import { DVF_LAYER_ID, FLOOD_ZONES_LAYER_ID, IRIS_LAYER_ID, RENT_LAYER_ID, SCHOOLS_COLLEGES_LAYER_ID, SCHOOLS_LYCEES_LAYER_ID, Map, type SchoolPoint } from "@/components/map/Map";
+import { DVF_LAYER_ID, FLOOD_ZONES_LAYER_ID, IRIS_LAYER_ID, RENT_LAYER_ID, SCHOOL_SECTOR_LAYER_ID, SCHOOLS_COLLEGES_LAYER_ID, SCHOOLS_LYCEES_LAYER_ID, Map, type SchoolPoint } from "@/components/map/Map";
 import { LazyMap } from "@/components/map/LazyMap";
 import { THEMATIC_BASEMAP } from "@/components/map/basemaps";
 import { MobilityCard } from "@/components/analysis/MobilityCard";
@@ -34,6 +35,8 @@ import { ElectionsCard } from "@/components/analysis/ElectionsCard";
 import { ClimateCard } from "@/components/analysis/ClimateCard";
 import { SchoolsCard } from "@/components/analysis/SchoolsCard";
 import { hasSchools, schoolPoints } from "@/components/analysis/schoolsModel";
+import { PrimarySchoolSectorsCard } from "@/components/analysis/PrimarySchoolSectorsCard";
+import { hasPrimarySectors, sectorPlaces, type PrimaryLevel } from "@/components/analysis/primarySchoolSectorsModel";
 import { CommuneEquipmentCard } from "@/components/analysis/CommuneEquipmentCard";
 import { SecurityCard } from "@/components/analysis/SecurityCard";
 import { MunicipalesCard } from "@/components/analysis/MunicipalesCard";
@@ -152,6 +155,9 @@ export function AnalysisScreen() {
     };
   }, [data?.schools]);
   const sectorGeometry = FEATURES.showSchoolSector ? (data?.schoolSector?.geometry ?? null) : null;
+  // Écoles de secteur (Paris) : même interrupteur que le secteur de collège.
+  const primarySectors =
+    FEATURES.showSchoolSector && hasPrimarySectors(data?.primarySchoolSectors) ? data.primarySchoolSectors : null;
   // L'arrondissement analysé a aussi sa page commune SEO : on la propose, sans l'imposer.
   const seoPage = isCommune ? seoPageForCitycode(citycode) : undefined;
   // Un vrai zonage d'inondation, et pas seulement le périmètre d'un plan.
@@ -186,7 +192,7 @@ export function AnalysisScreen() {
         (FEATURES.showRents && hasRentContent(data.rents)) ||
         (FEATURES.showEnergy && hasEnergyContent(data.energy)) ||
         (FEATURES.showCadastre && !!data.cadastre),
-      enseignement: FEATURES.showSchools && hasSchools(data.schools),
+      enseignement: FEATURES.showSchools && (hasSchools(data.schools) || primarySectors !== null),
       deplacer: FEATURES.showMobility,
       proximite:
         (FEATURES.showNeighborhood && data.mode !== "commune") ||
@@ -363,9 +369,27 @@ export function AnalysisScreen() {
                     </AnalysisSection>
                   )}
 
-                  {hasContent.enseignement && data.schools && (
+                  {hasContent.enseignement && (
                     <AnalysisSection id="enseignement">
-                      {(["college", "lycee"] as const).map((level) => (
+                      {primarySectors && (
+                        <PrimarySchoolSectorsCard
+                          sectors={primarySectors}
+                          m={m.schools.primary}
+                          renderMap={(level) => (
+                            <LazyMap height={THEMATIC_MAP_HEIGHT}>
+                              <PrimarySectorMap
+                                sectors={primarySectors}
+                                level={level}
+                                lat={data.map.center.lat}
+                                lon={data.map.center.lon}
+                                label={data.address.label}
+                                m={m.schools.primary}
+                              />
+                            </LazyMap>
+                          )}
+                        />
+                      )}
+                      {data.schools && hasSchools(data.schools) && (["college", "lycee"] as const).map((level) => (
                         <SchoolsCard
                           key={level}
                           level={level}
@@ -621,6 +645,41 @@ const SCHOOLS_INITIAL_LAYERS = {
   college: [SCHOOLS_COLLEGES_LAYER_ID],
   lycee: [SCHOOLS_LYCEES_LAYER_ID],
 };
+
+const PRIMARY_SECTOR_LAYERS = [SCHOOL_SECTOR_LAYER_ID];
+
+/** Carte d'un secteur d'école (maternelle ou élémentaire) : la zone, l'adresse, les écoles. */
+function PrimarySectorMap({
+  sectors,
+  level,
+  lat,
+  lon,
+  label,
+  m,
+}: {
+  sectors: PrimarySchoolSectorsDto;
+  level: PrimaryLevel;
+  lat: number;
+  lon: number;
+  label: string;
+  m: SchoolsMessages["primary"];
+}) {
+  // Référence stable : la carte se reconstruit quand ses lieux changent.
+  const places = useMemo(() => sectorPlaces(sectors, level, m.schoolName), [sectors, level, m]);
+  return (
+    <Map
+      lat={lat}
+      lon={lon}
+      label={label}
+      schoolSector={sectors[level]?.geometry ?? null}
+      places={places}
+      basemap={THEMATIC_BASEMAP}
+      initialLayers={PRIMARY_SECTOR_LAYERS}
+      showLayerToggle={false}
+      height={THEMATIC_MAP_HEIGHT}
+    />
+  );
+}
 
 /** Carte des collèges ou des lycées d'une card de la section Enseignement. */
 function SchoolsMap({

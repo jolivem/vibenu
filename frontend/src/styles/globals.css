@@ -3779,6 +3779,66 @@ html {
   margin-top: 6px;
 }
 
+/* Card « Écoles de secteur » (Paris) : un niveau par ligne, son ou ses écoles en face. */
+.school-sectors-list {
+  margin: 0;
+  display: grid;
+  gap: 12px;
+}
+
+.school-sectors-level {
+  display: grid;
+  grid-template-columns: 7.5rem 1fr;
+  gap: 4px 16px;
+}
+
+.school-sectors-level dt {
+  font-weight: 600;
+}
+
+.school-sectors-level dd {
+  margin: 0;
+}
+
+.school-sectors-schools {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 6px;
+}
+
+.school-sectors-name,
+.school-sectors-address {
+  display: block;
+}
+
+.school-sectors-address {
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.school-sectors-shared,
+.school-sectors-missing {
+  margin: 6px 0 0;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.school-sectors-missing {
+  margin-top: 0;
+}
+
+.school-sectors-switch {
+  margin: 0 0 10px;
+}
+
+@media (max-width: 560px) {
+  .school-sectors-level {
+    grid-template-columns: 1fr;
+  }
+}
+
 @media (max-width: 560px) {
   .schools-table,
   .schools-table thead,

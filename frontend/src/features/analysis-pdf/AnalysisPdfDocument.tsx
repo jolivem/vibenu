@@ -11,6 +11,7 @@ import { hasLocalTaxContent } from "@/components/analysis/localTaxModel";
 import { hasRentContent } from "@/components/analysis/rentsModel";
 import { hasEnergyContent } from "@/components/analysis/energyModel";
 import { hasSchools } from "@/components/analysis/schoolsModel";
+import { hasPrimarySectors } from "@/components/analysis/primarySchoolSectorsModel";
 import { SECTION_ORDER, type SectionId } from "@/components/analysis/sections";
 import "./registerFonts";
 import { PdfMessagesProvider } from "./pdfMessages";
@@ -144,6 +145,10 @@ export function AnalysisPdfDocument({
   const energy = FEATURES.showEnergy && hasEnergyContent(data.energy) ? data.energy : null;
   const showNeighborhood = FEATURES.showNeighborhood && data.mode !== "commune";
   const schools = FEATURES.showSchools && hasSchools(data.schools) ? data.schools : null;
+  const primarySectors =
+    FEATURES.showSchools && FEATURES.showSchoolSector && hasPrimarySectors(data.primarySchoolSectors)
+      ? data.primarySchoolSectors
+      : null;
   const showCommuneEquipment =
     FEATURES.showCommuneEquipment && data.mode === "commune" && Boolean(data.communeEquipment);
   const showSecurity = FEATURES.showSecurity && Boolean(data.security?.indicateurs.length);
@@ -155,7 +160,7 @@ export function AnalysisPdfDocument({
   // Mêmes conditions que `hasContent` dans `AnalysisScreen`, une section par entrée.
   const sections: Record<SectionId, boolean> = {
     immobilier: showRealEstate || showCadastre || Boolean(rents) || Boolean(energy),
-    enseignement: Boolean(schools),
+    enseignement: Boolean(schools) || Boolean(primarySectors),
     proximite: showNeighborhood || showCommuneEquipment,
     deplacer: FEATURES.showMobility,
     securite: showSecurity,
@@ -220,7 +225,7 @@ export function AnalysisPdfDocument({
           />
         )}
 
-        {sections.enseignement && schools && <PdfEnseignementFiche schools={schools} />}
+        {sections.enseignement && <PdfEnseignementFiche schools={schools} primary={primarySectors} />}
 
         {sections.proximite && (
           <PdfProximiteFiche

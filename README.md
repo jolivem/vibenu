@@ -56,7 +56,7 @@ L'utilisateur saisit une adresse en France et obtient :
 | `energy` | Répartition des étiquettes DPE à l'adresse, dans la commune et en France | API data-fair de l'ADEME, en direct (cache mémoire 7 jours) |
 | `rents` | Loyers d'annonce par commune (appartements tous types, 1-2 pièces, 3 pièces et plus, maisons) et communes alentour pour la carte | « Carte des loyers » ANIL / ministère du Logement (PostgreSQL) ; contours de communes reconstitués depuis les IRIS |
 | `local-tax` | Fiscalité locale : taxe foncière et TEOM (2021-2025), résidences secondaires et vacance, droits de mutation, comptes de la commune | DGFiP via data.economie.gouv.fr (PostgreSQL) ; barème DMTO ressaisi dans `dmto-rates.ts` |
-| `school-sector` | Secteur de collège (donnée disponible pour Paris) | Ville de Paris (PostgreSQL/PostGIS) |
+| `school-sector` | Collège de secteur (Paris, Métropole de Lyon), écoles maternelle et élémentaire de secteur (Paris) | Ville de Paris, Métropole de Lyon, annuaire de l'Éducation nationale (PostgreSQL/PostGIS) |
 | `schools` | Section « Enseignement » : collèges et lycées alentour (ou de la commune), résultats, valeur ajoutée, IPS, encadrement, langues, offre | Éducation nationale / DEPP (PostgreSQL/PostGIS, `scripts/import_schools.py`) |
 | `commune-stats` | Agrégats des pages SEO `/commune/*` (prix, démographie, équipements, air, élections) | PostgreSQL/PostGIS |
 | `summary` | Construction du résumé textuel (règles déterministes) — toujours produit dans le DTO, **plus affiché** depuis le passage aux mini-synthèses | - |
@@ -336,8 +336,13 @@ python import_atmo_paris.py
 python import_atmo_lyon.py
 python import_atmo_marseille.py
 
-# Importer les secteurs de collège de Paris (opendata.paris.fr)
+# Secteurs scolaires de Paris : collèges, écoles élémentaires et maternelles
+# (opendata.paris.fr, dernière rentrée seulement ; écoles rapprochées de l'annuaire
+# de l'Éducation nationale pour leur adresse et leur position) — migration 031 d'abord
 python import_school_sectors_paris.py
+
+# Secteurs des collèges de la Métropole de Lyon (data.grandlyon.com, avec code UAI)
+python import_school_sectors_lyon.py
 
 # Importer les collèges et lycées (annuaire) et les données publiées par établissement :
 # résultats et valeur ajoutée, IPS, effectifs, langues, encadrement, évaluations de 6e…
@@ -363,6 +368,7 @@ Migrations actuelles :
 - `009` / `011-air-quality-atmo*.sql` — indices Atmo multi-villes
 - `010-commune-contour-cache.sql` — contours communaux
 - `012-school-sectors.sql` — secteurs de collège
+- `031-school-sector-ecoles.sql` — écoles de chaque secteur du premier degré (`etablissements`, JSONB) et rentrée de la carte scolaire (`annee_scolaire`) dans `school_sector`
 - `014-drop-climate-national-tables.sql` — nettoyage de deux tables climat obsolètes
 - `015-crime-ssmsi.sql` — délinquance SSMSI (`crime_commune`, `crime_reference`, `crime_indicateur`)
 - `020-local-tax.sql` — fiscalité locale DGFiP (`local_tax_commune`, `local_tax_reference`, `local_tax_deliberation`, `local_tax_deliberation_reference`, `local_tax_finances`)
@@ -656,7 +662,8 @@ claireadresse/
 │   ├── import_argiles.py             # Carte d'exposition aux argiles 2026 (Géorisques)
 │   ├── import_catnat.py              # Arrêtés de catastrophe naturelle (GASPAR)
 │   ├── import_atmo_*.py              # Indices ATMO annuels (Paris, Lyon, Marseille)
-│   ├── import_school_sectors_paris.py # Secteurs de collège (opendata.paris.fr)
+│   ├── import_school_sectors_paris.py # Secteurs scolaires de Paris : collèges, écoles (opendata.paris.fr)
+│   ├── import_school_sectors_lyon.py  # Secteurs des collèges de la Métropole de Lyon (data.grandlyon.com)
 │   ├── import_schools.py             # Collèges, lycées et données par établissement (data.education.gouv.fr)
 │   ├── requirements.txt     # Dépendances Python
 │   └── .env                 # Config PostgreSQL locale (non versionné)

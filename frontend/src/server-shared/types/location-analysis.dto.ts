@@ -493,13 +493,38 @@ export interface CadastreAnalysisDto {
   prescriptions: UrbanPrescriptionDto[];
 }
 
+export type SchoolSectorNiveauDto = "college" | "lycee" | "maternelle" | "elementaire";
+
+/** Une école d'un secteur du premier degré (Paris). */
+export interface SectorSchoolDto {
+  /** « polyvalente » : maternelle et élémentaire dans la même école. */
+  type: "maternelle" | "elementaire" | "polyvalente";
+  /** Nom propre quand l'école en a un (« Anne Sylvestre ») ; sinon elle se désigne par son adresse. */
+  nom: string | null;
+  /** « 73 boulevard Davout » ; reconstruit depuis le libellé de la Ville (sans type de voie) si l'annuaire ne la connaît pas. */
+  adresse: string;
+  uai: string | null;
+  lat: number | null;
+  lon: number | null;
+}
+
 export interface SchoolSectorDto {
-  niveau: "college" | "lycee";
+  niveau: SchoolSectorNiveauDto;
   territoire: string;
   codeUai: string | null;
   nomEtablissement: string;
   adresse: string | null;
   geometry: GeoJsonGeometryDto;
+  /** Écoles du secteur (premier degré) : plusieurs quand la mairie répartit les élèves entre elles. */
+  etablissements?: SectorSchoolDto[];
+  /** Rentrée de la carte scolaire (« 2026-2027 »). */
+  anneeScolaire?: string | null;
+}
+
+/** École maternelle et école élémentaire de secteur d'une adresse ; Paris seulement. */
+export interface PrimarySchoolSectorsDto {
+  maternelle: SchoolSectorDto | null;
+  elementaire: SchoolSectorDto | null;
 }
 
 /** Niveau d'un établissement du second degré. */
@@ -863,7 +888,10 @@ export interface LocationAnalysisDto {
   summary: SummaryDto;
   elections?: ElectionsAnalysisDto | null;
   climate?: ClimateAnalysisDto | null;
+  /** Collège de secteur (le premier, quand deux secteurs se superposent comme à Lyon). */
   schoolSector?: SchoolSectorDto | null;
+  /** Écoles de secteur ; `null` hors des territoires couverts ou en mode commune. */
+  primarySchoolSectors?: PrimarySchoolSectorsDto | null;
   security?: SecurityAnalysisDto | null;
   municipales?: MunicipalesAnalysisDto | null;
   localTax?: LocalTaxAnalysisDto | null;

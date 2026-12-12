@@ -171,10 +171,10 @@ export class LocationAnalysisUseCase implements LocationAnalysisService {
 
     // Carte scolaire : uniquement en mode adresse (le point au centroïde d'une commune
     // ne correspond pas à une vraie résidence et tomberait sur un secteur arbitraire).
-    const schoolSectorPromise =
+    const schoolSectorsPromise =
       mode === "commune"
         ? Promise.resolve(null)
-        : this.dependencies.schoolSectorService.getCollegeSector(input.lat, input.lon);
+        : this.dependencies.schoolSectorService.getSectors(input.lat, input.lon);
 
     // Le pendant du voisinage en mode commune : les équipements de la commune entière,
     // comptés sur le code de la commune cherchée et non sur celui du centroïde.
@@ -199,14 +199,14 @@ export class LocationAnalysisUseCase implements LocationAnalysisService {
     // Collèges et lycées : autour du point en mode adresse, ceux de la commune cherchée
     // en mode commune (même code que les équipements).
     // Chaînée sur la carte scolaire, pour situer le collège de secteur dans la liste.
-    const schoolsPromise = schoolSectorPromise.then((sector) =>
+    const schoolsPromise = schoolSectorsPromise.then((sectors) =>
       this.dependencies.schoolsService.getNearbySchools(input.lat, input.lon, {
         codeCommune: mode === "commune" ? contourCitycode : undefined,
-        sectorCollege: sector?.nomEtablissement ?? null,
+        sectorColleges: (sectors?.colleges ?? []).map((c) => ({ uai: c.codeUai, nom: c.nomEtablissement })),
       }),
     );
 
-    const [mobility, risks, realEstate, airQuality, neighborhood, cadastre, demographics, communeContour, elections, climate, schoolSector, security, municipales, communeEquipment, floodZones, localTax, rents, schools, energy] =
+    const [mobility, risks, realEstate, airQuality, neighborhood, cadastre, demographics, communeContour, elections, climate, schoolSectors, security, municipales, communeEquipment, floodZones, localTax, rents, schools, energy] =
       await Promise.all([
         timed("mobilite", this.dependencies.mobilityService.getMobilityData(input.lat, input.lon)),
         // Le code sert l'historique des catastrophes naturelles : celui de la commune cherchée
@@ -222,7 +222,7 @@ export class LocationAnalysisUseCase implements LocationAnalysisService {
         timed("contour", contourPromise),
         timed("presidentielle", this.dependencies.electionsService.getElectionsData(codeInsee)),
         timed("climat", this.dependencies.climateService.getClimateData(input.lat, input.lon)),
-        timed("secteur_scolaire", schoolSectorPromise),
+        timed("secteur_scolaire", schoolSectorsPromise),
         timed("securite", this.dependencies.securityService.getSecurityData(codeInsee)),
         timed("municipales", this.dependencies.electionsService.getMunicipalesData(codeInsee)),
         timed("equipements", communeEquipmentPromise),
@@ -280,7 +280,11 @@ export class LocationAnalysisUseCase implements LocationAnalysisService {
       summary,
       elections,
       climate,
-      schoolSector,
+      schoolSector: schoolSectors?.colleges[0] ?? null,
+      primarySchoolSectors:
+        schoolSectors && (schoolSectors.maternelle || schoolSectors.elementaire)
+          ? { maternelle: schoolSectors.maternelle, elementaire: schoolSectors.elementaire }
+          : null,
       security,
       municipales,
       communeEquipment,

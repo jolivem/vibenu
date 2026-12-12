@@ -48,7 +48,7 @@ def main():
     )
     ips = {r["uai"]: r for r in dernier(conn, "fr-en-ips-colleges-ap2023")}
     va = {r["uai"]: r for r in dernier(conn, "fr-en-indicateurs-valeur-ajoutee-colleges")}
-    # Les 770 lignes de la carte scolaire sont des morceaux de zone : on compte les collèges.
+    # Un secteur par collège (dernière rentrée seulement, voir import_school_sectors_paris.py).
     nb_colleges_secteur = fetch(
         conn, "SELECT count(DISTINCT nom_etablissement)::int AS n FROM school_sector WHERE territoire = 'paris'"
     )[0]["n"]

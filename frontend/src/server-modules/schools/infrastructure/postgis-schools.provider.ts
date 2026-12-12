@@ -23,7 +23,7 @@ import {
   type DepartmentReferences,
   type SchoolDataRow,
 } from "./school-data.parse";
-import type { SchoolsProvider, SchoolsQuery } from "./schools.provider";
+import type { SchoolsProvider, SchoolsQuery, SectorCollegeRef } from "./schools.provider";
 
 const SEVEN_DAYS = 7 * 24 * 60 * 60 * 1000;
 
@@ -89,7 +89,7 @@ export class PostgisSchoolsProvider implements SchoolsProvider {
   async getNearbySchools(q: SchoolsQuery): Promise<NearbySchools | null> {
     const cacheKey =
       (q.scope === "commune" ? `commune:${q.codeCommune}` : `rayon:${buildGeoKey(q.lat, q.lon)}`) +
-      `:${q.sectorCollege ?? ""}`;
+      `:${(q.sectorColleges ?? []).map((c) => c.uai ?? c.nom).join("|")}`;
     const cached = PostgisSchoolsProvider.cache.get(cacheKey);
     if (cached !== undefined) return cached;
 
@@ -98,11 +98,14 @@ export class PostgisSchoolsProvider implements SchoolsProvider {
         this.selectEstablishments(q, "college"),
         this.selectEstablishments(q, "lycee"),
       ]);
-      const sector = q.sectorCollege ? await this.findSectorCollege(q, nearColleges) : null;
-      const colleges =
-        sector && !nearColleges.some((c) => c.uai === sector.uai)
-          ? [...nearColleges, sector].sort((a, b) => a.distance - b.distance)
-          : nearColleges;
+      const sectors = (
+        await Promise.all((q.sectorColleges ?? []).map((ref) => this.findSectorCollege(q, ref, nearColleges)))
+      ).filter((c): c is EstablishmentRow => c !== null);
+      const sectorUais = new Set(sectors.map((c) => c.uai));
+      const missing = sectors.filter((s, i) => !nearColleges.some((c) => c.uai === s.uai) && sectors.findIndex((o) => o.uai === s.uai) === i);
+      const colleges = missing.length
+        ? [...nearColleges, ...missing].sort((a, b) => a.distance - b.distance)
+        : nearColleges;
       const all = [...colleges, ...lycees];
       const [data, references] = await Promise.all([
         this.readData(all.map((e) => e.uai)),
@@ -111,7 +114,7 @@ export class PostgisSchoolsProvider implements SchoolsProvider {
 
       const build = (e: EstablishmentRow) => ({
         ...toNearbySchool(e, data.get(e.uai) ?? new Map(), references),
-        estSecteur: e.uai === sector?.uai,
+        estSecteur: sectorUais.has(e.uai),
         horsCommune: q.scope === "commune" && e.code_commune !== q.codeCommune,
       });
       const result: NearbySchools = {
@@ -181,12 +184,29 @@ export class PostgisSchoolsProvider implements SchoolsProvider {
   }
 
   /**
-   * Le collège de secteur, retrouvé par son nom : d'abord parmi les collèges déjà choisis,
-   * sinon parmi ceux de la ville (code commune de l'arrondissement analysé : 751xx). Le
-   * plus proche l'emporte si deux collèges portent le même nom.
+   * Un collège de secteur. Par son UAI quand la carte scolaire le donne (Lyon). Sinon par son
+   * nom (Paris) : d'abord parmi les collèges déjà choisis, puis parmi ceux de la ville (code
+   * commune de l'arrondissement analysé : 751xx) ; le plus proche l'emporte si deux collèges
+   * portent le même nom.
    */
-  private async findSectorCollege(q: SchoolsQuery, near: EstablishmentRow[]): Promise<EstablishmentRow | null> {
-    const target = normalizeCollegeName(q.sectorCollege ?? "");
+  private async findSectorCollege(
+    q: SchoolsQuery,
+    ref: SectorCollegeRef,
+    near: EstablishmentRow[],
+  ): Promise<EstablishmentRow | null> {
+    if (ref.uai) {
+      const inList = near.find((c) => c.uai === ref.uai);
+      if (inList) return inList;
+      const rows = await query<EstablishmentRow>(
+        `SELECT ${ESTABLISHMENT_COLUMNS},
+                ST_Distance(e.geom::geography, ST_SetSRID(ST_MakePoint($2, $1), 4326)::geography) AS distance
+           FROM school_establishment e
+          WHERE e.uai = $3`,
+        [q.lat, q.lon, ref.uai],
+      );
+      return rows[0] ?? null;
+    }
+    const target = normalizeCollegeName(ref.nom);
     if (!target) return null;
     const inList = near.find((c) => normalizeCollegeName(c.nom) === target);
     if (inList) return inList;

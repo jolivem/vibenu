@@ -18,6 +18,33 @@ export const schools = {
       "La zone colorée est le secteur du collège cerclé de noir : toutes les adresses qu'elle contient y sont rattachées.",
   },
   titles: { college: "Collèges", lycee: "Lycées" },
+  /** Card « Écoles de secteur » (Paris), en tête de la section. */
+  primary: {
+    title: "Écoles de secteur",
+    lead: "Les écoles publiques auxquelles l'adresse est rattachée, selon la carte scolaire de la Ville de Paris.",
+    levels: { maternelle: "Maternelle", elementaire: "Élémentaire" },
+    /** Une école se désigne par son type, puis son nom propre quand elle en a un. */
+    schoolName: (type: "maternelle" | "elementaire" | "polyvalente", nom: string | null) =>
+      ({
+        maternelle: "École maternelle",
+        elementaire: "École élémentaire",
+        polyvalente: "École maternelle et élémentaire",
+      })[type] + (nom ? ` ${nom}` : ""),
+    /** Sous un niveau dont le secteur regroupe plusieurs écoles. */
+    shared: (count: number) =>
+      `Secteur partagé entre ${count} écoles : la mairie d'arrondissement affecte l'enfant dans l'une d'elles.`,
+    /** Niveau sans secteur connu à cette adresse, quand l'autre en a un. */
+    missing: (level: "maternelle" | "elementaire") =>
+      `Aucun secteur ${level === "maternelle" ? "de maternelle" : "d'élémentaire"} connu à cette adresse.`,
+    /** Choix du secteur montré par la carte. */
+    mapChoice: "Secteur affiché",
+    mapHint: "La zone colorée est le secteur : toutes les adresses qu'elle contient sont rattachées aux écoles marquées sur la carte.",
+    note: (annee: string | null) =>
+      `Carte scolaire de la Ville de Paris${annee ? `, rentrée ${annee}` : ""} ; adresses des écoles : annuaire de l'Éducation nationale. ` +
+      "L'inscription se fait à la mairie d'arrondissement, qui peut accorder une dérogation.",
+    /** Fiche PDF : une ligne par niveau. */
+    pdfLine: (names: string[]) => names.join(" ou "),
+  },
   /** Ligne de tête de chaque card. */
   lead: (level: "college" | "lycee", count: number, rayon: number) => {
     const noun = level === "college" ? (count > 1 ? "collèges" : "collège") : count > 1 ? "lycées" : "lycée";
