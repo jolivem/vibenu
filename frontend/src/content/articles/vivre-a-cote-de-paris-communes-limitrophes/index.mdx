@@ -1,8 +1,8 @@
-import { ChiffresCles, EcartsPrix, TableauCommunes } from "./figures";
+import { ChiffresCles, EcartsLoyers, EcartsPrix } from "./figures";
 
 29 communes touchent Paris : 11 dans les Hauts-de-Seine, 8 en Seine-Saint-Denis et 10 dans le Val-de-Marne. Nous avons
 mis chacune en face de l'arrondissement parisien avec lequel elle partage la plus longue frontière, et comparé ce qui
-compte quand on hésite à franchir le périphérique : le prix d'achat, le loyer, et qui habite là.
+compte quand on hésite à franchir le périphérique : le prix d'achat et le loyer.
 
 <ChiffresCles />
 
@@ -29,24 +29,9 @@ est plus faible que l'écart de prix. À Saint-Denis, le m² s'achète 55 % moi
 seulement 30 % moins cher. À Saint-Mandé et à Neuilly, le loyer d'annonce dépasse même celui de l'arrondissement
 voisin.
 
+<EcartsLoyers />
+
 Autrement dit, passer le périphérique fait davantage gagner à celui qui achète qu'à celui qui loue.
-
-## Plus de familles
-
-Dans les 29 communes, les ménages avec enfants pèsent plus que dans l'arrondissement voisin. Ils représentent 42 % des
-ménages à Saint-Denis contre 24 % dans le 18e, 42 % à Fontenay-sous-Bois contre 25 % dans le 12e. Pour Paris dans son
-ensemble, la part est de 25 %.
-
-## Des revenus qui ne suivent pas toujours les prix
-
-Être moins cher ne veut pas dire être plus pauvre. 9 communes ont un revenu médian plus élevé que leur arrondissement
-voisin : Neuilly-sur-Seine (48 010 €, contre 41 550 € dans le 16e), Vincennes (34 880 €, contre 29 940 € dans le 12e),
-Saint-Mandé, Nogent-sur-Marne, Issy-les-Moulineaux ou Montrouge. Au nord, l'écart va dans l'autre sens : 16 470 € à
-Saint-Denis contre 24 910 € dans le 18e, avec un taux de pauvreté de 37 %.
-
-## Toutes les communes
-
-<TableauCommunes />
 
 ## Méthode et limites
 
@@ -58,5 +43,3 @@ Saint-Denis contre 24 910 € dans le 18e, avec un taux de pauvreté de 37 %.
   de 1 000 à 30 000 € le m², sur au moins 30 ventes.
 - **Loyers** : loyers d'annonce estimés par l'ANIL pour 2025, charges comprises, hors meublé. Ce ne sont pas des loyers
   de baux signés. Paris et plusieurs communes de Seine-Saint-Denis appliquent l'encadrement des loyers.
-- **Habitants** : revenus Filosofi 2021 de l'INSEE et recensement 2021. Ils décrivent un profil, qui change lentement,
-  pas l'année en cours.

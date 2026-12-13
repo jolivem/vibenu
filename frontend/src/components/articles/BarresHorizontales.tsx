@@ -27,12 +27,15 @@ export function BarresHorizontales({
   titre,
   rangees,
   repere,
+  echelleMax,
 }: {
   titre: string;
   rangees: BarreHorizontale[];
   repere?: { valeur: number; libelle: string };
+  /** Valeur de la barre pleine, pour que deux graphes voisins se lisent à la même échelle. */
+  echelleMax?: number;
 }) {
-  const max = Math.max(...rangees.map((r) => r.valeur), repere?.valeur ?? 0, 0);
+  const max = Math.max(...rangees.map((r) => r.valeur), repere?.valeur ?? 0, echelleMax ?? 0, 0);
   if (max <= 0) return null;
   const pct = (v: number) => `${(v / max) * 100}%`;
 
