@@ -273,6 +273,10 @@ export class PostgisCommuneStatsProvider {
       [paramValue],
     );
 
+    // Historique par année civile, depuis le 1er janvier d'il y a quatre ans. Une fenêtre
+    // glissante (`NOW() - 5 ans`) faisait de la première année un point calculé sur ses
+    // seules dernières semaines (décembre 2021 vu de décembre 2026), et l'évolution en
+    // partait. La dernière année peut rester partielle : DVF est publié par semestre.
     const evolutionRows = await query<DvfEvolutionRow>(
       `SELECT EXTRACT(YEAR FROM date_mutation)::int AS annee,
               PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY valeur_fonciere/surface_bati) AS prix_median,
@@ -280,7 +284,7 @@ export class PostgisCommuneStatsProvider {
        FROM dvf_transactions
        WHERE ${whereClause}
          AND type_local = 'Appartement'
-         AND date_mutation >= NOW() - INTERVAL '5 years'
+         AND date_mutation >= date_trunc('year', NOW()) - INTERVAL '4 years'
          AND surface_bati BETWEEN 9 AND 300
          AND valeur_fonciere IS NOT NULL
          AND surface_bati > 0

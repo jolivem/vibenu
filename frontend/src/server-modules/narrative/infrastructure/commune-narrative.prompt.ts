@@ -97,8 +97,12 @@ import {
  * v20 : la qualité de l'air quitte les pages d'arrondissement pour le hub (l'indice ATMO
  * vaut pour la ville entière et se lisait à l'identique sur chaque page) : plus de clé
  * `legende_air` ni de bloc `qualite_air_ville` dans l'entrée.
+ *
+ * v21 : millésime DVF d'octobre 2026 (ventes jusqu'au 30 juin 2026), et historique des prix
+ * par année civile complète au lieu d'une fenêtre glissante de cinq ans : les textes en cache
+ * citent les anciens prix et une évolution partant de décembre 2021. Le prompt ne change pas.
  */
-export const COMMUNE_PROMPT_VERSION = 20;
+export const COMMUNE_PROMPT_VERSION = 21;
 
 export const COMMUNE_SYSTEM_PROMPT = `Tu rédiges une fiche descriptive d'arrondissement (Paris, Lyon ou Marseille) pour un site d'analyse immobilière.
 Ton : clair, factuel, ni promotionnel ni alarmiste.
