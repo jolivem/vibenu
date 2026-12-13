@@ -6,7 +6,7 @@ export const meta: ArticleMeta = {
   kind: "guide",
   title: "Zone tendue : la liste des communes et ce que ça change",
   description:
-    "1 430 communes en zone tendue, 2 259 en zone touristique : préavis d'un mois, loyer plafonné, taxe sur les logements vacants, résidences secondaires.",
+    "1\u00a0430 communes en zone tendue, 2\u00a0259 en zone touristique : préavis d'un mois, loyer plafonné, taxe sur les logements vacants, résidences secondaires.",
   lead:
     "Ce qu'est une zone tendue, ce qui change pour un locataire et pour un propriétaire selon le zonage de la commune, et où se trouvent les communes concernées.",
   published: "2026-11-22",

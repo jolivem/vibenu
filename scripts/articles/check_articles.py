@@ -54,6 +54,8 @@ def prose_mdx(text):
 
 def prose_meta(text):
     champs = re.findall(r'^\s*(?:title|description|lead):\s*\n?\s*"((?:[^"\\]|\\.)*)"', text, flags=re.M)
+    # Les échappements \uXXXX (espaces insécables des titres) comptent comme le caractère lui-même.
+    champs = [re.sub(r"\\u([0-9a-fA-F]{4})", lambda m: chr(int(m.group(1), 16)), c) for c in champs]
     return "\n".join(champs)
 
 

@@ -8,7 +8,7 @@ export const meta: ArticleMeta = {
   description:
     "Comment vérifier les risques d'un logement avant d'acheter ou de louer. 99 % des communes déjà reconnues en catastrophe naturelle depuis 1982.",
   lead:
-    "Les trois étapes pour connaître les risques d'une adresse, ce que doit contenir l'état des risques, et ce que disent 247 140 reconnaissances de catastrophe naturelle depuis 1982.",
+    "Les trois étapes pour connaître les risques d'une adresse, ce que doit contenir l'état des risques, et ce que disent 247\u00a0140 reconnaissances de catastrophe naturelle depuis 1982.",
   published: "2026-11-22",
   updated: "2026-11-22",
   author: REDACTION,
