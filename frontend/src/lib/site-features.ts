@@ -64,7 +64,7 @@ export interface SiteFeatures {
   showElections: boolean;
   /** Card "Cadastre & urbanisme" — APICarto. */
   showCadastre: boolean;
-  /** Secteur de collège (Paris uniquement pour la donnée), sur la carte de la section Enseignement. */
+  /** Carte scolaire (écoles et collèges à Paris, collèges à Lyon), dans la section Enseignement. */
   showSchoolSector: boolean;
   /** Section "Enseignement" — carte, collèges et lycées alentour (data.education.gouv.fr). */
   showSchools: boolean;

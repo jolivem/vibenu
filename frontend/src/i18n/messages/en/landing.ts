@@ -38,8 +38,8 @@ export const landing: LandingMessages = {
     },
     enseignement: {
       blurb:
-        "Nearby secondary schools on a map: exam pass rates, value added, social profile, languages and special sections. In Paris, the catchment school.",
-      schemaLabel: "Secondary schools: results, value added, languages",
+        "Nearby secondary schools on a map: exam pass rates, value added, social profile, languages and special sections. In Paris, the catchment nursery, primary and secondary schools; in Lyon, the catchment secondary school.",
+      schemaLabel: "Secondary schools: results, value added, languages; catchment schools",
     },
     proximite: {
       blurb: "Schools, pharmacies, shops, parks: everyday services and how long it takes to walk there.",
@@ -158,7 +158,7 @@ export const landing: LandingMessages = {
           (showEnergy ? "ADEME (the ecological transition agency) for energy performance certificates (DPE), " : "") +
           "Géorisques for natural and technological risks, IGN and the Géoportail de l'Urbanisme for plots, the local plan (PLU) and flood-risk prevention zoning, INSEE for population, income, employment and housing, INSEE's permanent database of facilities and OpenStreetMap for shops and local services, transport.data.gouv.fr for transport, Météo-France for climate, " +
           (showAirQuality ? "the European Environment Agency for air quality, " : "") +
-          "SSMSI (the Interior Ministry's statistical service) for crime, the Interior Ministry for elections, the Ministry of Education for secondary schools, the City of Paris for school catchment areas, and IGN for address search, base maps and historical aerial views. Each figure stays tied to its source and publication date. Only the “In brief” sentences under the section titles are written by a language model: it rewords those same figures and invents none.",
+          "SSMSI (the Interior Ministry's statistical service) for crime, the Interior Ministry for elections, the Ministry of Education for secondary schools, the City of Paris and the Lyon Metropolis for school catchment areas, and IGN for address search, base maps and historical aerial views. Each figure stays tied to its source and publication date. Only the “In brief” sentences under the section titles are written by a language model: it rewords those same figures and invents none.",
       },
       {
         question: "Which addresses can I analyse?",

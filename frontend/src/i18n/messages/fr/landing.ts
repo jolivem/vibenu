@@ -48,7 +48,7 @@ export const landing = {
   },
   /**
    * Une à deux phrases par section, dans le même registre : concret, énuméré, sans
-   * superlatif, limites comprises (la carte scolaire n'existe qu'à Paris, la délinquance
+   * superlatif, limites comprises (la carte scolaire n'existe qu'à Paris et à Lyon, la délinquance
    * n'est publiée qu'à la commune). `schemaLabel` alimente le `featureList` du JSON-LD,
    * où le titre seul serait ambigu (« Population », « Histoire »).
    */
@@ -60,8 +60,8 @@ export const landing = {
     },
     enseignement: {
       blurb:
-        "Les collèges et lycées alentour sur une carte : réussite au brevet et au bac, valeur ajoutée, profil social, langues et sections. À Paris, le collège de secteur.",
-      schemaLabel: "Collèges et lycées : résultats, valeur ajoutée, langues",
+        "Les collèges et lycées alentour sur une carte : réussite au brevet et au bac, valeur ajoutée, profil social, langues et sections. À Paris, les écoles maternelle et élémentaire et le collège de secteur ; à Lyon, le collège de secteur.",
+      schemaLabel: "Collèges et lycées : résultats, valeur ajoutée, langues ; écoles et collège de secteur",
     },
     proximite: {
       blurb:
@@ -190,7 +190,7 @@ export const landing = {
           (showEnergy ? "l'ADEME pour les diagnostics de performance énergétique (DPE), " : "") +
           "Géorisques pour les risques naturels et technologiques, l'IGN et le Géoportail de l'Urbanisme pour les parcelles, le PLU et les zonages des plans de prévention du risque d'inondation, l'INSEE pour la population, les revenus, l'emploi et les logements, la Base Permanente des Équipements de l'INSEE et OpenStreetMap pour les commerces et services de proximité, transport.data.gouv.fr pour les transports, Météo-France pour le climat, " +
           (showAirQuality ? "l'Agence européenne de l'environnement pour la qualité de l'air, " : "") +
-          "le SSMSI pour la délinquance, le ministère de l'Intérieur pour les élections, le ministère de l'Éducation nationale pour les collèges et lycées, la Ville de Paris pour la carte scolaire, et l'IGN pour la recherche d'adresse, les fonds de carte et les vues aériennes anciennes. Chaque chiffre reste rattaché à sa source et à sa date de publication. Seules les phrases « En bref », sous les titres de rubriques, sont rédigées par un modèle de langage : il reformule ces mêmes chiffres, il n'en invente aucun.",
+          "le SSMSI pour la délinquance, le ministère de l'Intérieur pour les élections, le ministère de l'Éducation nationale pour les collèges et lycées, la Ville de Paris et la Métropole de Lyon pour la carte scolaire, et l'IGN pour la recherche d'adresse, les fonds de carte et les vues aériennes anciennes. Chaque chiffre reste rattaché à sa source et à sa date de publication. Seules les phrases « En bref », sous les titres de rubriques, sont rédigées par un modèle de langage : il reformule ces mêmes chiffres, il n'en invente aucun.",
       },
       {
         question: "Quelles adresses puis-je analyser ?",
